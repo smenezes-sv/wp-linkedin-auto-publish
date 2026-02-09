@@ -188,3 +188,122 @@ div#tabs {
 .postbox {
     border: 1px solid white;
 }
+
+.hidden-row {
+    display: none;
+    
+}
+
+
+.profile-selection-list-item {
+    border-radius: 4px;
+    box-shadow: 0px 0px 5px 0px rgba(0,0,0,.2);
+    padding: 10px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    padding-bottom: 6px;
+}
+
+.profile-selection-list-item-small {
+    border-radius: 4px;
+    box-shadow: 0px 0px 5px 0px rgba(0,0,0,.2);
+    padding: 8px;
+    margin-bottom: 10px;
+    margin-right: 10px;
+    cursor: pointer;
+    display: inline-block;
+    vertical-align: top;
+}
+
+.profile-information {
+    display: inline-block;
+    vertical-align: top;
+    margin-top: 6px;
+}
+
+.profile-information span {
+    display: block;
+}
+
+.profile-description {
+    font-size: smaller;
+    
+}
+
+.profile-name {
+    font-weight: bold;
+}
+
+.profile-selection-list-item .profile-selected-icon {
+    float: right;
+    font-size: 30px !important;
+    margin-top: 6px;
+}
+
+.profile-selection-list-item-small .profile-selected-icon {
+    font-size: 20px !important;
+    vertical-align: top;
+    display: inline-block;
+    margin-top: 6px;
+}
+
+.profile-selection-list-item:not(.selected),.profile-selection-list-item-small:not(.selected) {
+ opacity: .5;   
+}
+
+.profile-selection-list-item-small .profile-information {
+    margin-right: 7px;      
+}
+
+#linkedin_autopublish_settings_form input, #linkedin_autopublish_settings_form textarea {
+    border: 2px solid #ccc !important;
+    box-shadow: none !important;
+    padding-top: 7px !important;
+    padding-bottom: 7px !important;
+    text-indent: 3px !important;
+    border-radius: 4px !important;
+}
+
+
+#linkedin_autopublish_settings_form input[type=checkbox] {
+    border: 2px solid #ccc !important;
+    box-shadow: none !important;
+    padding-bottom: 0px !important;
+    text-indent: 0px !important;
+    border-radius: 4px !important;
+    height: 23px !important;
+    width: 23px !important;
+    padding-left: 3px !important;
+    padding-top: 2px !important;
+}
+
+#linkedin_autopublish_settings_form select {
+    border: 2px solid #ccc !important;
+    box-shadow: none !important;
+    height: 33px !important;
+    -webkit-border-radius: 4px !important;
+    line-height: normal !important;
+    /* outline: 2px solid #ccc !important; */
+    background-color: #0000 !important;
+    border-radius: 4px !important;
+}
+
+.profile-selection-list-item img {
+    margin-right: 10px;
+}
+
+#linkedin_autopublish_settings_form .diagnostic-info {
+    background: #f0f0f1;
+    padding: 15px;
+    margin-top: 30px;
+    word-break: break-word;
+}
+
+#linkedin_autopublish_settings_form .diagnostic-info ul {
+    list-style: disc;
+    margin-left: 15px;
+}
+
+#linkedin_autopublish_settings_form .diagnostic-info ul li {
+    margin-bottom: 0px;
+}

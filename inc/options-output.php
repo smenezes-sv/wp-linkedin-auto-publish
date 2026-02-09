@@ -13,41 +13,7 @@ function wp_linkedin_autopublish_settings_init(  ) {
 		'authorisationPage'
 	);
 
-	add_settings_field( 
-		'wp_linkedin_autopublish_client_id','', 
-		'wp_linkedin_autopublish_client_id_render', 
-		'authorisationPage', 
-		'wp_linkedin_autopublish_authorisation' 
-	);
-    
-    add_settings_field( 
-		'wp_linkedin_autopublish_client_secret','', 
-		'wp_linkedin_autopublish_client_secret_render', 
-		'authorisationPage', 
-		'wp_linkedin_autopublish_authorisation' 
-	);
-    
-    add_settings_field( 
-		'wp_linkedin_autopublish_authorisation_code','', 
-		'wp_linkedin_autopublish_authorisation_code_render', 
-		'authorisationPage', 
-		'wp_linkedin_autopublish_authorisation' 
-	);
-    
-    add_settings_field( 
-		'wp_linkedin_autopublish_access_token','', 
-		'wp_linkedin_autopublish_access_token_render', 
-		'authorisationPage', 
-		'wp_linkedin_autopublish_authorisation' 
-	);
-    
-    add_settings_field( 
-		'wp_linkedin_autopublish_access_token_validity','', 
-		'wp_linkedin_autopublish_access_token_validity_render', 
-		'authorisationPage', 
-		'wp_linkedin_autopublish_authorisation' 
-	);
-    
+
     
     //start profile or company section
     register_setting( 'profileCompanyPage', 'wp_linkedin_autopublish_settings' );
@@ -58,16 +24,10 @@ function wp_linkedin_autopublish_settings_init(  ) {
 		'profileCompanyPage'
 	);
     
-    add_settings_field( 
-		'wp_linkedin_autopublish_profile_company','', 
-		'wp_linkedin_autopublish_profile_company_render', 
-		'profileCompanyPage', 
-		'wp_linkedin_autopublish_profile_company' 
-	);
     
     add_settings_field( 
-		'wp_linkedin_autopublish_company_select','', 
-		'wp_linkedin_autopublish_company_select_render', 
+		'wp_linkedin_autopublish_profile_selection','', 
+		'wp_linkedin_autopublish_profile_selection_render', 
 		'profileCompanyPage', 
 		'wp_linkedin_autopublish_profile_company' 
 	);
@@ -83,22 +43,15 @@ function wp_linkedin_autopublish_settings_init(  ) {
 	);
     
     add_settings_field( 
-		'wp_linkedin_autopublish_share_with','', 
-		'wp_linkedin_autopublish_share_with_render', 
-		'sharingOptionsPage', 
-		'wp_linkedin_autopublish_sharing_options' 
-	);
-    
-    add_settings_field( 
-		'wp_linkedin_autopublish_share_method','', 
-		'wp_linkedin_autopublish_share_method_render', 
-		'sharingOptionsPage', 
-		'wp_linkedin_autopublish_sharing_options' 
-	);
-    
-    add_settings_field( 
 		'wp_linkedin_autopublish_default_share_message','', 
 		'wp_linkedin_autopublish_default_share_message_render', 
+		'sharingOptionsPage', 
+		'wp_linkedin_autopublish_sharing_options' 
+	);
+    
+    add_settings_field( 
+		'wp_linkedin_autopublish_default_share_profile','', 
+		'wp_linkedin_autopublish_default_share_profile_render', 
 		'sharingOptionsPage', 
 		'wp_linkedin_autopublish_sharing_options' 
 	);
@@ -133,6 +86,28 @@ function wp_linkedin_autopublish_settings_init(  ) {
 		'additionalOptionsPage', 
 		'wp_linkedin_autopublish_additional_options' 
 	);
+    
+    add_settings_field( 
+		'wp_linkedin_autopublish_default_publish','', 
+		'wp_linkedin_autopublish_default_publish_render', 
+		'additionalOptionsPage', 
+		'wp_linkedin_autopublish_additional_options' 
+	);
+    
+
+     add_settings_field( 
+		'wp_linkedin_autopublish_tab_memory','', 
+		'wp_linkedin_autopublish_tab_memory_render', 
+		'additionalOptionsPage', 
+		'wp_linkedin_autopublish_additional_options' 
+	);
+    
+    add_settings_field( 
+		'wp_linkedin_autopublish_dismiss_welcome_message','', 
+		'wp_linkedin_autopublish_dismiss_welcome_message_render', 
+		'additionalOptionsPage', 
+		'wp_linkedin_autopublish_additional_options' 
+	);
 
 
 }
@@ -150,209 +125,193 @@ function wp_linkedin_autopublish_settings_additional_options_callback(){}
 
 
 
-//the following functions output the option html
-function wp_linkedin_autopublish_client_id_render() { 
-	$options = get_option( 'wp_linkedin_autopublish_settings' );
-	?>
+
+
+
+
+function wp_linkedin_autopublish_default_share_profile_render() {  
+    
+    $options = get_option( 'wp_linkedin_autopublish_settings' );
+
+    if($options !== false){
+
+    ?>
     <tr valign="top">
         <td scope="row">
-            <label for="wp_linkedin_autopublish_client_id"><?php _e('Client ID', 'wp-linkedin-autopublish' ); ?></label>
-        </td>
-        <td>
-            <input type='text' class="regular-text" name='wp_linkedin_autopublish_settings[wp_linkedin_autopublish_client_id]' id="wp_linkedin_autopublish_client_id" value='<?php if(isset($options['wp_linkedin_autopublish_client_id'])){echo $options['wp_linkedin_autopublish_client_id'];} ?>' minlength="13" maxlength="15">
-        </td>
-    </tr>
-	<?php
-}
-
-
-function wp_linkedin_autopublish_client_secret_render() { 
-	$options = get_option( 'wp_linkedin_autopublish_settings' );
-	?>
-    <tr valign="top">
-        <td scope="row">
-            <label for="wp_linkedin_autopublish_client_id"><?php _e('Client Secret', 'wp-linkedin-autopublish' ); ?></label>
-        </td>
-        <td>
-            <input type='text' class="regular-text" name='wp_linkedin_autopublish_settings[wp_linkedin_autopublish_client_secret]' id="wp_linkedin_autopublish_client_secret" value='<?php if(isset($options['wp_linkedin_autopublish_client_secret'])){echo $options['wp_linkedin_autopublish_client_secret'];} ?>' minlength="14" maxlength="18">
-        </td>
-    </tr>
-	<?php
-}
-
-
-function wp_linkedin_autopublish_authorisation_code_render() { 
-	$options = get_option( 'wp_linkedin_autopublish_settings' );
-	?>
-
-    <tr valign="top" class="hidden-authorisation">
-        <td scope="row"></td>
-        <td>
-        <a href="https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=<?php echo esc_attr($options['wp_linkedin_autopublish_client_id']); ?>&redirect_uri=<?php 
-                echo urlencode(esc_url(wp_linkedin_autopublish_current_page_url()));         
-                ?>&state=<?php echo esc_attr(wp_linkedin_autopublish_state_generator()); ?>" name="linkedin_autopublish_get_authorisation" id="linkedin_autopublish_get_authorisation" class="button-secondary"><?php _e('Get Authorisation Code and Access Token', 'wp-linkedin-autopublish' ); ?></a>    
-        </td>
-    </tr>
-
-
-    <tr valign="top" class="hidden-authorisation">
-        <td scope="row">
-            <label for="wp_linkedin_autopublish_authorisation_code"><?php _e('Authorisation Code', 'wp-linkedin-autopublish' ); ?></label>
-        </td>
-        <td>
-            <input type='text' class="regular-text" name='wp_linkedin_autopublish_settings[wp_linkedin_autopublish_authorisation_code]' id="wp_linkedin_autopublish_authorisation_code" value='<?php
-            
-            if(isset($_GET['code'])){
-                echo $_GET['code'];     
-            } else if(isset($options['wp_linkedin_autopublish_authorisation_code'])) {
-                echo esc_attr($options['wp_linkedin_autopublish_authorisation_code']);   
-            } else {
-                echo "";
-            } 
-
-            ?>' >
-        </td>
-    </tr>
-	<?php
-}
-
-
-function wp_linkedin_autopublish_access_token_render() { 
-	$options = get_option( 'wp_linkedin_autopublish_settings' );
-	?>
-    <tr valign="top" class="hidden-authorisation">
-        <td scope="row">
-            <label for="wp_linkedin_autopublish_access_token"><?php _e('Access Token', 'wp-linkedin-autopublish' ); ?></label>
-        </td>
-        <td>
-            <input type='text' class="regular-text" name='wp_linkedin_autopublish_settings[wp_linkedin_autopublish_access_token]' id="wp_linkedin_autopublish_access_token" value='<?php if(isset($options['wp_linkedin_autopublish_access_token'])){echo $options['wp_linkedin_autopublish_access_token'];} ?>' >
-        </td>
-    </tr>
-	<?php
-}
-
-
-function wp_linkedin_autopublish_access_token_validity_render() { 
-	$options = get_option( 'wp_linkedin_autopublish_settings' );
-	?>
-    <tr valign="top" style="display:none;">
-        <td scope="row">
-            <label for="wp_linkedin_autopublish_access_token_validity">Access Token Validity</label>
-        </td>
-        <td>
-            <input type='text' class="regular-text" name='wp_linkedin_autopublish_settings[wp_linkedin_autopublish_access_token_validity]' id="wp_linkedin_autopublish_access_token_validity" value='<?php if(isset($options['wp_linkedin_autopublish_access_token_validity'])){echo $options['wp_linkedin_autopublish_access_token_validity'];} ?>' >
-        </td>
-    </tr>
-	<?php
-}
-
-
-
-
-
-
-function wp_linkedin_autopublish_profile_company_render() { 
-	$options = get_option( 'wp_linkedin_autopublish_settings' );
-	?>
-    <tr valign="top">
-        <td scope="row">
-            <label for="wp_linkedin_autopublish_profile_company"><?php _e('Profile or Company', 'wp-linkedin-autopublish' ); ?></label>
-        </td>
-        <td>   
-            <?php if(isset($options['wp_linkedin_autopublish_profile_company'])) {$wp_linkedin_autopublish_profile_company = $options['wp_linkedin_autopublish_profile_company'];} else {$wp_linkedin_autopublish_profile_company = "";} ?>
-            
-            <select name="wp_linkedin_autopublish_settings[wp_linkedin_autopublish_profile_company]" id="wp_linkedin_autopublish_profile_company">
-                <option value="profile" <?php if( 'profile'== $wp_linkedin_autopublish_profile_company) echo 'selected="selected"'; ?>><?php _e('Profile', 'wp-linkedin-autopublish' ); ?></option>
-                <option value="company" <?php if( 'company'==$wp_linkedin_autopublish_profile_company) echo 'selected="selected"'; ?>><?php _e('Company', 'wp-linkedin-autopublish' ); ?></option>                 
-            </select>
-        </td>
-    </tr>
-	<?php
-}
-
-
-
-function wp_linkedin_autopublish_company_select_render() { 
-	$options = get_option( 'wp_linkedin_autopublish_settings' );
-	?>
-    <tr valign="top" class="company-option">
-        <td scope="row">
-            <label for="wp_linkedin_autopublish_company_select"><?php _e('Company Select', 'wp-linkedin-autopublish' ); ?></label>
+            <label for="wp_linkedin_autopublish_default_share_profile"><?php _e('The default profiles you want to share with', 'wp-linkedin-autopublish' ); ?></label><i class="fa fa-info-circle information-icon" aria-hidden="true"></i>
+            <p class="hidden"><em><?php _e('By default new posts won\'t have a default share profile selected, so please select here what profiles you want to share to by default.', 'wp-linkedin-autopublish' ); ?></em></p>
         </td>
         <td>   
             <?php
-    
-            if(isset($options['wp_linkedin_autopublish_company_select'])) {$wp_linkedin_autopublish_company_select = $options['wp_linkedin_autopublish_company_select'];} else {$wp_linkedin_autopublish_company_select = "";}    
-        
-            $json_feed = wp_remote_get( 'https://api.linkedin.com/v1/companies?oauth2_access_token='.$options['wp_linkedin_autopublish_access_token'].'&format=json&is-company-admin=true', array(
-                'headers' => array(
-                    'Connection
-            ' => 'Keep-Alive',
-                    'X-Target-URI' => 'https://api.linkedin.com',
-                ),
-            ) );
-
-            $decodedBody = json_decode(preg_replace('/("\w+"):(\d+(\.\d+)?)/', '\\1:"\\2"', $json_feed['body']), true);
-            $json_response = wp_remote_retrieve_response_code($json_feed); 
+                                            
+            echo '<ul id="default-profile-list">';                                             
             
-            if($json_response == 200) {
-            echo '<select name="wp_linkedin_autopublish_settings[wp_linkedin_autopublish_company_select]" id="wp_linkedin_autopublish_company_select">';       
-    
-            foreach ($decodedBody['values'] as $companies) {
-                echo '<option value="'.esc_attr($companies['id']).'" '.  (($companies['id']==$wp_linkedin_autopublish_company_select)?'selected="selected"':"")   .'>'.esc_attr($companies['name']).'</option>';
+            //select items
+            if(isset($options['wp_linkedin_autopublish_default_share_profile'])){
+                $selectedItems = explode(",",$options['wp_linkedin_autopublish_default_share_profile']);    
+            } else {
+                $selectedItems = array();    
             }
-            echo '</select>'; 
-            } //end 200 response
+            
+            echo wp_linkedin_autopublish_get_companies_render_profile_list_items($selectedItems);        
+    
+            echo '</ul>';                                              
             ?>
+            
+            
         </td>
     </tr>
-	<?php
+	<?php 
+    
+    }
+    
+    wp_linkedin_autopublish_settings_code_generator('wp_linkedin_autopublish_default_share_profile','Default Share Profiles','','text','','','','hidden-row');
 }
 
 
-function wp_linkedin_autopublish_share_with_render() { 
-	$options = get_option( 'wp_linkedin_autopublish_settings' );
-	?>
-    <tr valign="top" style="display:none;">
-        <td scope="row">
-            <label for="wp_linkedin_autopublish_share_with">Share With</label>
-        </td>
-        <td>   
-            <?php if(isset($options['wp_linkedin_autopublish_share_with'])) {$wp_linkedin_autopublish_share_with = $options['wp_linkedin_autopublish_share_with'];} else {$wp_linkedin_autopublish_share_with = "";} ?>
+function wp_linkedin_autopublish_profile_selection_render() {  
+    
+    $options = get_option( 'wp_linkedin_autopublish_settings' );
 
-            <select name="wp_linkedin_autopublish_settings[wp_linkedin_autopublish_share_with]" id="wp_linkedin_autopublish_share_with">
+    if($options !== false){
 
-                <option value="anyone" <?php if( 'anyone'==$wp_linkedin_autopublish_share_with) echo 'selected="selected"'; ?>>Anyone - share will be visible to all members</option>
-                <option value="connections-only" <?php if( 'connections-only'==$wp_linkedin_autopublish_share_with) echo 'selected="selected"'; ?>>Connections only - share will be visible to connections of the member sharing</option>
+        $existingSetting = $options['wp_linkedin_autopublish_profile_selection'];
 
-            </select>
-        </td>
-    </tr>
-	<?php
+    
+        $getCompanies = wp_linkedin_autopublish_get_companies();
+        $getProfile = wp_linkedin_autopublish_get_profile();
+        
+        if(isset($existingSetting) && !is_null($existingSetting) ){
+            $settingToArray = explode(",",$existingSetting);     
+        } else {
+            $settingToArray = array();    
+        }
+        
+                    
+        $html = '<tr class="linkedin_settings_row" valign="top"><td scope="row" colspan="2"><div class="inside">';
+
+        $html .= '<h3 style="margin-bottom: 20px;">'.__('Select the profile and companies you want to use with the plugin', 'wp-linkedin-autopublish' ).'</h3>';
+        
+        $html .= '<ul class="linkedin-locations">'; 
+            
+        if($getProfile !== "ERROR" && !is_null($getProfile)){    
+
+            if(in_array($getProfile['id'], $settingToArray)){
+                $listClass = 'selected';
+                $iconClass = 'fa-check-circle-o';
+            } else {
+                $listClass = ''; 
+                $iconClass = 'fa-times-circle-o';
+            }
+        
+
+            $html .= '<li class="profile-selection-list-item '.$listClass.'" data="'.$getProfile['id'].'">';
+            
+    //                //image 
+                   $html .= '<img src="'.$getProfile['profilePicture']['displayImage~']['elements'][0]['identifiers'][0]['identifier'].'" class="location-image" height="42" width="42">';
+                
+                //location information
+                $html .= '<div class="profile-information">';
+                    
+                    //address
+                    $html .= '<span class="profile-name">'.$getProfile['firstName']['localized']['en_US'].' '.$getProfile['lastName']['localized']['en_US'].'</span>';
+        
+                    //name
+                    $html .= '<span class="profile-description">Profile</span>';
+
+                    
+            
+                $html .= '</div>';
+            
+                //render appropriate icon
+                $html .= '<i class="profile-selected-icon fa '.$iconClass.'" aria-hidden="true"></i>';
+        
+            $html .= '</li>';
+        
+
+        } //end if profile error
+
+
+
+
+
+
+
+
+        // var_dump($getCompanies);
+        if( is_array($getCompanies) && $getCompanies !== "ERROR"  && count($getCompanies['elements']) > 0){
+
+            foreach ($getCompanies['elements'] as $company) {
+                
+                
+                if(in_array($company['organization'], $settingToArray)){
+                    $listClass = 'selected';
+                    $iconClass = 'fa-check-circle-o';
+                } else {
+                    $listClass = ''; 
+                    $iconClass = 'fa-times-circle-o';
+                }
+
+                $html .= '<li class="profile-selection-list-item '.$listClass.'" data="'.$company['organization'].'">';
+
+                    //image 
+                    if(array_key_exists('logoV2',$company['organization~'])){
+                        $html .= '<img src="'.$company['organization~']['logoV2']['original~']['elements'][0]['identifiers'][0]['identifier'].'" class="location-image" height="42" width="42">';
+                    }
+
+                    //location information
+                    $html .= '<div class="profile-information">';
+                        
+                        //address
+                        $html .= '<span class="profile-name">'.$company['organization~']['localizedName'].'</span>';
+                
+                        //name
+                        $html .= '<span class="profile-description">Company</span>';
+                        
+
+                    $html .= '</div>';
+
+                    //render appropriate icon
+                    $html .= '<i class="profile-selected-icon fa '.$iconClass.'" aria-hidden="true"></i>';
+
+                $html .= '</li>';    
+
+            }
+
+        } //end if companies error   
+
+        
+        $html .= '</ul>';
+        $html .= '</div></td></tr>';
+        
+        echo $html;
+    }
+
+    
+        
+
+    
+    wp_linkedin_autopublish_settings_code_generator('wp_linkedin_autopublish_profile_selection','Select Profiles','','text','','','','hidden-row');   
 }
 
 
-function wp_linkedin_autopublish_share_method_render() { 
-	$options = get_option( 'wp_linkedin_autopublish_settings' );
-	?>
-    <tr valign="top">
-        <td scope="row">
-            <label for="wp_linkedin_autopublish_share_method"><?php _e('Share Method', 'wp-linkedin-autopublish' ); ?> </label><i class="fa fa-info-circle information-icon" aria-hidden="true"></i>
-            <p class="hidden"><em><?php _e('With the simple share method you can create a default or custom message below which should contain at least the post title and link. LinkedIn will then automatically select an image, image title and description for your post. The advanced option will use the title of the post for your image title, the excerpt as the description and your featured image as the image.', 'wp-linkedin-autopublish' ); ?></em></p>
-        </td>
-        <td>   
-            <?php if(isset($options['wp_linkedin_autopublish_share_method'])) {$wp_linkedin_autopublish_share_method = $options['wp_linkedin_autopublish_share_method'];} else {$wp_linkedin_autopublish_share_method = "";} ?>
-
-            <select name="wp_linkedin_autopublish_settings[wp_linkedin_autopublish_share_method]" id="wp_linkedin_autopublish_share_method">
-
-                <option value="simple" <?php if( 'simple'==$wp_linkedin_autopublish_share_method) echo 'selected="selected"'; ?>><?php _e('Simple', 'wp-linkedin-autopublish' ); ?></option>
-                <option value="advanced" <?php if( 'advanced'==$wp_linkedin_autopublish_share_method) echo 'selected="selected"'; ?>><?php _e('Advanced', 'wp-linkedin-autopublish' ); ?></option>
-
-            </select>
-        </td>
-    </tr>
-	<?php
+function wp_linkedin_autopublish_tab_memory_render() {    
+    wp_linkedin_autopublish_settings_code_generator('wp_linkedin_autopublish_tab_memory','Tab Memory','Remembers the last settings tab','text','','','','hidden-row');   
 }
+
+
+function wp_linkedin_autopublish_dismiss_welcome_message_render() {    
+ wp_linkedin_autopublish_settings_code_generator('wp_linkedin_autopublish_dismiss_welcome_message','Dismiss Welcome Message','','text','','','','hidden-row');   
+}
+
+
+
+
+
+
+
+
+
 
 
 function wp_linkedin_autopublish_default_share_message_render() { 
@@ -425,7 +384,7 @@ function wp_linkedin_autopublish_share_post_types_render() {
             <?php
             
             $args = array(
-               'public'   => true,
+            //    'public'   => true,
                '_builtin' => false
             );
 
@@ -482,6 +441,195 @@ function wp_linkedin_autopublish_hide_posts_column_render() {
     </tr>
 	<?php
 }
+
+function wp_linkedin_autopublish_default_publish_render() { 
+	$options = get_option( 'wp_linkedin_autopublish_settings' );
+	?>
+    <tr valign="top">
+        <td scope="row">
+            <label for="wp_linkedin_autopublish_default_publish"><?php _e('By default don\'t share posts on LinkedIn', 'wp-linkedin-autopublish' ); ?> </label>
+        </td>
+        <td>   
+            <input type='checkbox' id="wp_linkedin_autopublish_default_publish" name='wp_linkedin_autopublish_settings[wp_linkedin_autopublish_default_publish]' <?php checked( isset($options['wp_linkedin_autopublish_default_publish']), 1 ); ?> value='1'>
+        </td>
+    </tr>
+	<?php
+}
+
+
+function wp_linkedin_autopublish_ssl_mode_render() { 
+	$options = get_option( 'wp_linkedin_autopublish_settings' );
+	?>
+    <tr valign="top">
+        <td scope="row">
+            <label for="wp_linkedin_autopublish_ssl_mode"><?php _e('Enable SSL mode', 'wp-linkedin-autopublish' ); ?> </label><i class="fa fa-info-circle information-icon" aria-hidden="true"></i>
+            <p class="hidden"><em><?php _e('If your website has forced SSL on the WordPress admin area please use this option to resolve authentication issues.', 'wp-linkedin-autopublish' ); ?></em></p>
+        </td>
+        <td>   
+            <input type='checkbox' id="wp_linkedin_autopublish_ssl_mode" name='wp_linkedin_autopublish_settings[wp_linkedin_autopublish_ssl_mode]' <?php checked( isset($options['wp_linkedin_autopublish_ssl_mode']), 1 ); ?> value='1'>
+        </td>
+    </tr>
+	<?php
+}
+
+
+
+//function to generate settings rows
+function wp_linkedin_autopublish_settings_code_generator($id,$label,$description,$type,$default,$parameter,$importantNote,$rowClass) {
+    
+    //get options
+    $options = get_option('wp_linkedin_autopublish_settings');
+    
+    //value
+    if(isset($options[$id])){  
+        $value = $options[$id];    
+    } elseif(strlen($default)>0) {
+        $value = $default;   
+    } else {
+        $value = '';
+    }
+    
+    
+    //the label
+    echo '<tr class="linkedin_settings_row '.$rowClass.'" valign="top">';
+    echo '<td scope="row">';
+    echo '<label for="'.$id.'">'.__($label, 'wp-linkedin-autopublish' );
+    if(strlen($description)>0){
+        echo ' <i class="fa fa-info-circle information-icon" aria-hidden="true"></i>';
+        echo '<p class="hidden"><em>'.$description.'</em></p>';
+    }
+    if(strlen($importantNote)>0){
+        echo '</br><span style="color: #CC0000;">';
+        echo $importantNote;
+        echo '</span>';
+    } 
+    echo '</label>';
+    
+    
+    
+    if($type == 'shortcode') {
+        echo '</br>';
+        
+        foreach($parameter as $shortcodevalue){
+            echo '<a value="['.$shortcodevalue.']" class="linkedin_append_buttons">['.$shortcodevalue.']</a>';
+        }       
+    }
+    
+    if($type == 'textarea-advanced') {
+        echo '</br>';
+        
+        foreach($parameter as $shortcodevalue){
+            echo '<a value="['.$shortcodevalue.']" data="'.$id.'" class="linkedin_append_buttons_advanced">['.$shortcodevalue.']</a>';
+        }       
+    }
+    
+    
+    if($type == 'shortcode-advanced') {
+        echo '</br>';
+        
+        foreach($parameter as $shortcodevalue){
+            echo '<a value="'.$shortcodevalue[1].'" class="linkedin_append_buttons">'.$shortcodevalue[0].'</a>';
+        }       
+    }
+    
+    
+
+    //the setting    
+    echo '</td><td>';
+    
+    //text
+    if($type == "text"){
+        echo '<input type="text" class="regular-text" name="wp_linkedin_autopublish_settings['.$id.']" id="'.$id.'" value="'.$value.'">';     
+    }
+    
+    //select
+    if($type == "select"){
+        echo '<select name="wp_linkedin_autopublish_settings['.$id.']" id="'.$id.'">';
+        
+        foreach($parameter as $x => $xvalue){
+            echo '<option value="'.$x.'" ';
+            if($x == $value) {
+                echo 'selected="selected"';    
+            }
+            echo '>'.$xvalue.'</option>';
+        }
+        echo '</select>';
+    }
+    
+    
+    //checkbox
+    if($type == "checkbox"){
+        echo '<label class="switch">';
+        echo '<input type="checkbox" id="'.$id.'" name="wp_linkedin_autopublish_settings['.$id.']" ';
+        echo checked($value,1,false);
+        echo 'value="1">';
+        echo '<span class="slider round"></span></label>';
+    }
+        
+    //color
+    if($type == "color"){ 
+        echo '<input name="wp_linkedin_autopublish_settings['.$id.']" id="'.$id.'" type="text" value="'.$value.'" class="my-color-field" data-default-color="'.$default.'"/>';    
+    }
+    
+    //page
+    if($type == "page"){
+        $args = array(
+            'echo' => 0,
+            'selected' => $value,
+            'name' => 'wp_linkedin_autopublish_settings['.$id.']',
+            'id' => $id,
+            'show_option_none' => $default,
+            'option_none_value' => "default",
+            'sort_column'  => 'post_title',
+            );
+        
+            echo wp_dropdown_pages($args);     
+    }
+    
+    //textarea
+    if($type == "textarea" || $type == "shortcode" || $type == "shortcode-advanced"){
+        echo '<textarea cols="46" rows="3" name="wp_linkedin_autopublish_settings['.$id.']" id="'.$id.'">'.$value.'</textarea>';
+    }
+    
+    
+    //textarea-advanced
+//    if($type == "textarea-advanced"){
+//        wp_editor(html_entity_decode(stripslashes($value)), $id, $settings = array(
+//            'textarea_name' => 'idea_push_settings['.$id.']',
+//            'drag_drop_upload' => true,
+//            'textarea_rows' => 7,  
+//            )
+//        );
+//    }  
+    
+    
+    if($type == "textarea-advanced"){
+        if(isset($value)){    
+            wp_editor(html_entity_decode(stripslashes($value)), $id, $settings = array(
+            'wpautop' => false,    
+            'textarea_name' => 'wp_linkedin_autopublish_settings['.$id.']',
+            'drag_drop_upload' => true,
+            'textarea_rows' => 7, 
+            ));    
+        } else {
+            wp_editor("", $id, $settings = array(
+            'wpautop' => false,    
+            'textarea_name' => 'wp_linkedin_autopublish_settings['.$id.']',
+            'drag_drop_upload' => true,
+            'textarea_rows' => 7,
+            ));         
+        }
+    }
+    
+    //number
+    if($type == "number"){
+        echo '<input type="number" class="regular-text" name="wp_linkedin_autopublish_settings['.$id.']" id="'.$id.'" value="'.$value.'">';     
+    }
+
+    echo '</td></tr>';
+
+}
+
 
 
 

@@ -1,15 +1,23 @@
 jQuery(document).ready(function ($) {
 
     //make help area content into an accordion
-    $("#accordion").accordion({
-        collapsible: true,
-        autoHeight: false,
-        heightStyle: "content",
-        speed: "fast"
-    });
+
+    if($('#accordion').length){
+        $("#accordion").accordion({
+            collapsible: true,
+            autoHeight: false,
+            heightStyle: "content",
+            speed: "fast",
+            active: false,
+        });
+    }
+    
     
     //make tabs tabs
-    $("#tabs").tabs();
+    if($('#tabs').length){
+        $("#tabs").tabs();
+    }
+    
 
     //make links go to particular tabs
     $('.wrap').on("click", ".open-tab", function () {
@@ -19,6 +27,29 @@ jQuery(document).ready(function ($) {
             active: index
         });
     });
+    
+    
+    //add link to hidden link setting when a tab is clicked
+    $('.wrap').on("click", ".nav-tab", function () {
+        var tab = $(this).attr('href');
+        $('#wp_linkedin_autopublish_tab_memory').val(tab);
+    });
+    
+    
+    
+    //load previous tab when opening settings page
+    if($('#wp_linkedin_autopublish_tab_memory').length) {
+        if($('#wp_linkedin_autopublish_tab_memory').val().length > 1) {
+
+        var tab = $('#wp_linkedin_autopublish_tab_memory').val();  
+
+        var index = $(tab).index() - 1;
+        $('#tabs').tabs({
+            active: index
+        });
+        }
+    }
+    
 
 
     //hides and then shows on click help tooltips
@@ -30,77 +61,92 @@ jQuery(document).ready(function ($) {
 
 
     
+    //common function to get query parameters from url
+    function getParameterByName(name, url) {
+        if (!url) url = window.location.href;
+        name = name.replace(/[\[\]]/g, "\\$&");
+        var regex = new RegExp("[?&]" + name + "(=([^&#]*)|&|#|$)"),
+            results = regex.exec(url);
+        if (!results) return null;
+        if (!results[2]) return '';
+        return decodeURIComponent(results[2].replace(/\+/g, " "));
+    }
+    
+    
+    function getCurrentPageUrl(){
+        
+        var currentPage = window.location.href;
+   
+        //the following 3 variables are used to create the redirect URL
+        var pluginName = "wp_linkedin_auto_publish";
+        var findWhereParamatersStart = currentPage.indexOf(pluginName);
+        var redirect = currentPage.substr(0,findWhereParamatersStart+pluginName.length);
+        
+        return redirect;
+        
+    }
+    
+    
+    
     //runs get access token ajax
     //get current page
     var currentPage = window.location.href;
-    //this is what to look for in the URL to run the javascript on
-    var pageCheck = "code";
-    var code = $('#wp_linkedin_autopublish_authorisation_code').val();
-    //the following 3 variables are used to create the redirect URL
-    var pluginName = "wp_linkedin_auto_publish";
-    var findWhereParamatersStart = currentPage.indexOf(pluginName);
-    var redirect = encodeURIComponent(currentPage.substr(0,findWhereParamatersStart+pluginName.length));
-        
-    if (currentPage.indexOf(pageCheck) !== -1) {
+
+    if (currentPage.indexOf("code") !== -1) {
                 
         //do request    
         var data = {
-            'action': 'get_access_token',
-            'code': code,
-            'redirect': redirect,
+            'action': 'save_linkedin_access_token',
+            'code': getParameterByName('code'),
         };
-
-
+        
+//        console.log('The code being sent is: '+code);
+//        console.log('The redirect being sent is: '+redirect);
         jQuery.post(ajaxurl, data, function (response) {
             
-            if(response.length > 1){
-            $('#wp_linkedin_autopublish_access_token').val(response);
+            console.log(response);
             
-            
-            var currentDate = new Date();
-            currentDate.setDate(currentDate.getDate()+60);
+            if(response == 'SUCCESS'){
+                    
+                $('#wp_linkedin_autopublish_tab_memory').val('#profileCompanyPage');
 
-            var d = currentDate.getDate();
-            var m = currentDate.getMonth() + 1;
-            var yyyy = currentDate.getFullYear();
-            
-            if(d<10){
-                var dd = '0' + d;  
+
+                $('#linkedin_autopublish_settings_form').ajaxSubmit({
+                    success: function(){
+                    }
+                });
+
+
+
+                //the call was succesful
+                $('<div class="notice notice-info is-dismissible"><p>The connection to your LinkedIn account has been successful. You now need to select what profile/companies you want to share with, we will take you there in <span id="countdown"></span></p></div>').insertAfter('#linkedin_autopublish_get_authorisation');
+
+
+                    var count = 9;
+                    var countdown = setInterval(function(){
+                    $("#countdown").html(count);
+                    if (count == 0) {
+                      clearInterval(countdown);
+                      window.location.href = getCurrentPageUrl();
+
+                    }
+                    count--;
+                  }, 1000);
+
+
+
             } else {
-                var dd = d;   
+                //we ran into an issue
+                $('<div class="notice notice-error is-dismissible"><p>Something went wrong, the error reported by LinkedIn is: <strong>'+response+'</strong>. Please try again later or if the issue persists please visit the Help tab.</p></div>').insertAfter('#linkedin_autopublish_get_authorisation');     
+
             }
             
-            if(m<10){
-                var mm = '0' + m;  
-            } else {
-                var mm = m;   
-            }
-
-            var expiryDate = dd + '/' + mm + '/' + yyyy;
-            $('#wp_linkedin_autopublish_access_token_validity').val(expiryDate);
-
-            $('<div class="notice notice-info is-dismissible"><p>Please press the Save All Settings button.</p></div>').insertAfter('#wp_linkedin_autopublish_access_token');
-            }    
+               
         });
 
     }
     
     
-    
-    
-    
-    
-    //show authorisation fields if client id and secret are filled in
-    
-    var clientId = $('#wp_linkedin_autopublish_client_id').val();
-    var clientSecret = $('#wp_linkedin_autopublish_client_secret').val();
-    
-    if(clientId.length > 1 && clientSecret.length >1){
-        $('.hidden-authorisation').show();    
-    }
-
-
-
 
     
     //hide company select based on whether the user is using a company or profile
@@ -206,17 +252,237 @@ jQuery(document).ready(function ($) {
     
     
     
-
-
-    //clipboard function
-    new Clipboard('.clipboard');
     
-    $('.clipboard').click(function(event){
-        event.preventDefault(); 
+    //save settings using ajax    
+    $('#linkedin_autopublish_settings_form').submit(function(event) {
         
-        $(this).text("Copied!");
+        event.preventDefault();
+        //we need to check whether the boards tab is active and if it is we are going to do some magic first
         
-        setTimeout(function() { $('.clipboard').text("Copy"); }, 2000);
+        var activeTab = $('.ui-tabs-active a').attr('href');
+        
+        //if the current tab is the account and they save the settings lets take them to the location tab.
+        
+        if(activeTab == '#profileCompanyPage'){
+            $('#wp_linkedin_autopublish_tab_memory').val('#sharingOptionsPage');
+        }
+
+        
+        $('<div class="notice notice-warning is-dismissible settings-loading-message"><p><i class="fa fa-spinner" aria-hidden="true"></i> Please wait while we save the settings...</p></div>').insertAfter('.linkedin-save-all-settings');
+        
+        //tinyMCE.triggerSave();
+
+        $(this).ajaxSubmit({
+            success: function(){
+
+                $('.settings-loading-message').remove();
+
+                $('<div class="notice notice-success is-dismissible settings-saved-message"><p>The settings have been saved.</p></div>').insertAfter('.linkedin-save-all-settings');
+
+                setTimeout(function() {
+                    $('.settings-saved-message').slideUp();
+                    
+      
+                    
+                }, 3000);
+                
+                
+                
+                if(activeTab == '#profileCompanyPage'){
+                    location.reload();
+                }
+                
+
+            }
+        });
+
+        return false; 
+
+        $('.settings-loading-message').remove();
+
     });
+    
+    
+    
+    
+    //hide welcome message
+    $('#wpwrap').on("click","#linkedin-welcome-message .notice-dismiss", function(event){
+        
+        event.preventDefault();
+        
+        var pluginVersion = $(this).parent().attr('data-version');
+        
+        $('#wp_linkedin_autopublish_dismiss_welcome_message').val(pluginVersion);
+        
+//        $('#google_my_business_auto_publish_settings_form').ajaxSubmit({
+//            success: function(){
+//            }
+//        });
+        
+        console.log(pluginVersion);
+        
+
+        var data = {
+                    'action': 'dismiss_welcome_message',
+                    'pluginVersion': pluginVersion,
+                    };
+
+
+        jQuery.post(ajaxurl, data, function (response) {
+            console.log(response);  
+
+        });
+            
+            
+    
+
+    });
+    
+    
+    
+    //toggle profiles for profile selection
+    $('#wpwrap').on("click",".profile-selection-list-item", function(event){
+        event.preventDefault();
+        
+        var valueOfSetting = $('#wp_linkedin_autopublish_profile_selection').val();
+        
+        var profileId = $(this).attr('data');
+        
+        if($(this).hasClass('selected')){
+            
+            //we need to remove the item
+            
+            var itemSelected = true;
+            
+            $(this).removeClass('selected');
+            
+            $(this).find('.profile-selected-icon').removeClass('fa-check-circle-o');
+            $(this).find('.profile-selected-icon').addClass('fa-times-circle-o');
+            
+            
+            var settingAsAnArray = valueOfSetting.split(',');
+            var positionInArray = settingAsAnArray.indexOf(profileId);
+            if (positionInArray > -1) {
+                settingAsAnArray.splice(positionInArray, 1);
+            }
+            
+            var newSettingValue = settingAsAnArray.join(",");
+            
+            
+            $('#wp_linkedin_autopublish_profile_selection').val(newSettingValue);
+            
+        } else {
+            
+            //we need to add the item
+            
+            var itemSelected = false;  
+            
+            $(this).addClass('selected');
+            $(this).find('.profile-selected-icon').removeClass('fa-times-circle-o');
+            $(this).find('.profile-selected-icon').addClass('fa-check-circle-o');
+            
+            if(valueOfSetting == ''){
+                $('#wp_linkedin_autopublish_profile_selection').val(profileId);    
+            } else {
+                $('#wp_linkedin_autopublish_profile_selection').val(valueOfSetting+','+profileId);      
+            }
+            
+
+            
+        }
+        
+        //lets change the class
+        
+        
+        //console.log(itemSelected);
+        
+        
+    });
+    
+    
+    
+    
+    
+    //toggle locations for default location selection
+    $('#wpwrap').on("click","#default-profile-list .profile-selection-list-item-small", function(event){
+        event.preventDefault();
+        
+        var valueOfSetting = $('#wp_linkedin_autopublish_default_share_profile').val();
+        
+        var profileId = $(this).attr('data');
+        
+        if($(this).hasClass('selected')){
+            
+            //we need to remove the item
+            
+            var itemSelected = true;
+            
+            $(this).removeClass('selected');
+            
+            $(this).find('.profile-selected-icon').removeClass('fa-check-circle-o');
+            $(this).find('.profile-selected-icon').addClass('fa-times-circle-o');
+            
+            
+            var settingAsAnArray = valueOfSetting.split(',');
+            var positionInArray = settingAsAnArray.indexOf(profileId);
+            if (positionInArray > -1) {
+                settingAsAnArray.splice(positionInArray, 1);
+            }
+            
+            var newSettingValue = settingAsAnArray.join(",");
+            
+            
+            $('#wp_linkedin_autopublish_default_share_profile').val(newSettingValue);
+            
+        } else {
+            
+            //we need to add the item
+            
+            var itemSelected = false;  
+            
+            $(this).addClass('selected');
+            $(this).find('.profile-selected-icon').removeClass('fa-times-circle-o');
+            $(this).find('.profile-selected-icon').addClass('fa-check-circle-o');
+            
+            if(valueOfSetting == ''){
+                $('#wp_linkedin_autopublish_default_share_profile').val(profileId);    
+            } else {
+                $('#wp_linkedin_autopublish_default_share_profile').val(valueOfSetting+','+profileId);      
+            }
+            
+
+            
+        }
+        
+    });
+
+
+    //hide welcome message
+    $('#wpwrap').on("click","#clear-all-linkedin-settings", function(event){
+        
+        event.preventDefault();       
+
+        var nonce = $(this).attr('data-nonce');
+
+        var data = {
+                    'action': 'delete_all_linkedin_settings',
+                    'nonce': nonce
+                    };
+
+
+        jQuery.post(ajaxurl, data, function (response) {
+
+            console.log(response);  
+
+        });
+            
+            
+    
+
+    });
+    
+    
+    
+    
     
 });
