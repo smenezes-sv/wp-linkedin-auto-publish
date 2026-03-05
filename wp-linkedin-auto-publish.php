@@ -4,7 +4,7 @@
 *		Plugin Name: WP LinkedIn Auto Publish
 *		Plugin URI: https://www.northernbeacheswebsites.com.au
 *		Description: Publish your latest posts to LinkedIn profiles or companies automatically. 
-*		Version: 8.21
+*		Version: 8.22
 *		Author: Martin Gibson
 *		Author URI:  https://www.northernbeacheswebsites.com.au
 *		Text Domain: wp-linkedin-auto-publish   
@@ -755,9 +755,9 @@ function wp_linkedin_autopublish_post_to_linkedin_common ($postId){
     );    
 
     foreach($variables as $key => $value){
-        $linkedinComment = str_replace('['.strtoupper($key).']', $value, $linkedinComment); 
+        $linkedinComment = str_replace('['.strtoupper($key).']', $value, $linkedinComment);
     }
-    
+
     //limit the comment to 200 characters total for a subject
     $subject = html_entity_decode(substr($linkedinComment,0,200));
 
@@ -773,7 +773,13 @@ function wp_linkedin_autopublish_post_to_linkedin_common ($postId){
     $linkedinComment = str_replace('>','\\>',$linkedinComment);
 
     //limit the comment to 700 characters total
-    $linkedinComment = str_replace('|', '\\|', $linkedinComment); 
+    $linkedinComment = str_replace('|', '\\|', $linkedinComment);
+
+    // Adiciona o link do post ao final do texto (sempre, pois usamos media sem card clicável)
+    $post_link = get_permalink($postId);
+    if(strpos($linkedinComment, $post_link) === false){
+        $linkedinComment .= "\n\n" . $post_link;
+    }
 
     //fix for gutenberg where there's extra line breaks
     $linkedinComment = preg_replace("/(\n\s*){4,}/", "\n\n", $linkedinComment);
@@ -800,17 +806,6 @@ function wp_linkedin_autopublish_post_to_linkedin_common ($postId){
     );
 
     $featured_image = get_the_post_thumbnail_url($postId);
-    $post_link = get_permalink($postId);
-
-    //if there's no featured image don't share an image...
-    if( $featured_image == false ){
-        $json['content'] = array(
-            'article' => array(
-                'source' => $post_link,
-                'title' => $post_title,
-            ),
-        );  
-    }
 
     //foreach starts here
     if(metadata_exists('post', $postId, '_profile_selection_linkedin')){
@@ -819,17 +814,56 @@ function wp_linkedin_autopublish_post_to_linkedin_common ($postId){
         $profilesToShareTo = $options['wp_linkedin_autopublish_default_share_profile'];
     }
 
-    
+
+
     $profilesToShareToArray = explode(',', $profilesToShareTo);
 
-    if(strlen($profilesToShareTo) < 1){
-        return "no profile";
+    // Filtro simples: apenas bloqueia empresas com IDs alfanuméricos inválidos
+    $validProfiles = array();
+    $skippedCompanies = array();
+
+    foreach($profilesToShareToArray as $profileId){
+        $profileId = trim($profileId);
+
+        // Se é URN de organização, verifica se o ID é numérico
+        if(strpos($profileId, 'urn:li:organization:') !== false){
+            $orgId = str_replace('urn:li:organization:', '', $profileId);
+
+            // Só aceita empresas com IDs numéricos
+            if(is_numeric($orgId)){
+                $validProfiles[] = $profileId;
+            } else {
+                // Bloqueia empresas com IDs alfanuméricos
+                $skippedCompanies[] = $orgId;
+            }
+        } else {
+            // Aceita tudo que não é URN de organização (perfis pessoais, IDs numéricos, etc)
+            $validProfiles[] = $profileId;
+        }
     }
-    
-    //get companies and profiles
-    $getCompanies = wp_linkedin_autopublish_get_companies();
+
+    $profilesToShareToArray = $validProfiles;
+
+    if(count($profilesToShareToArray) < 1){
+        if(count($skippedCompanies) > 0){
+            return "no_valid_profile: Only invalid companies selected (" . implode(', ', $skippedCompanies) . ")";
+        }
+        return "no_valid_profile: No profiles to share to";
+    }
+
+    // Obtém dados do perfil e empresas do LinkedIn
     $getProfile = wp_linkedin_autopublish_get_profile();
-    
+    $getCompanies = wp_linkedin_autopublish_get_companies();
+
+    // Verifica se houve erro ao obter o perfil do LinkedIn
+    if($getProfile === 'ERROR' || !is_array($getProfile)){
+        return 'authentication_error';
+    }
+
+    // Variável para rastrear se pelo menos um compartilhamento foi bem-sucedido
+    $at_least_one_success = false;
+    $last_error_message = '';
+
     if(is_array($getProfile)){
 
 
@@ -853,10 +887,21 @@ function wp_linkedin_autopublish_post_to_linkedin_common ($postId){
             $logging_information['plugin_version'] = wp_linkedin_autopublish_get_version();
 
             //we need to determine whether we are sharing to a profile or a company as the endpoint is different
-            //to achieve this we are going to see if the profile is in the profile 
+            //to achieve this we are going to see if the profile is in the profile
 
-            if($profile == $getProfile['id']){ 
-                $shareName = $getProfile['firstName']['localized']['en_US'].' '.$getProfile['lastName']['localized']['en_US'];
+            if($profile == $getProfile['id']){
+                // Obtém o nome localizado de forma segura (suporta qualquer idioma)
+                $firstName = '';
+                $lastName = '';
+                if(isset($getProfile['firstName']['localized'])) {
+                    $firstNameLocalized = $getProfile['firstName']['localized'];
+                    $firstName = isset($firstNameLocalized['en_US']) ? $firstNameLocalized['en_US'] : reset($firstNameLocalized);
+                }
+                if(isset($getProfile['lastName']['localized'])) {
+                    $lastNameLocalized = $getProfile['lastName']['localized'];
+                    $lastName = isset($lastNameLocalized['en_US']) ? $lastNameLocalized['en_US'] : reset($lastNameLocalized);
+                }
+                $shareName = $firstName.' '.$lastName;
                 $author = 'urn:li:person:'.$profile;
                 $json['author'] = $author;
 
@@ -867,11 +912,48 @@ function wp_linkedin_autopublish_post_to_linkedin_common ($postId){
                 if (strpos($profile, 'urn:li:organization') === false) {
                     $profile = 'urn:li:organization:'.$profile;
                 }
+
+                // Extrai o ID da organização do URN
+                $org_id = str_replace('urn:li:organization:', '', $profile);
+
+                // Procura se há um ID numérico armazenado para esta organização
+                $numeric_org_id = null;
+                if($getCompanies !== 'ERROR' && isset($getCompanies['elements'])){
+                    foreach($getCompanies['elements'] as $company){
+                        if($company['organization'] === $profile){
+                            if(isset($company['organization~']['numericId']) && !empty($company['organization~']['numericId'])){
+                                $numeric_org_id = $company['organization~']['numericId'];
+                                error_log('LinkedIn: Found numeric ID '.$numeric_org_id.' for organization '.$org_id);
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                // Se encontrou ID numérico, usa ele
+                if($numeric_org_id !== null){
+                    $org_id = $numeric_org_id;
+                    $profile = 'urn:li:organization:'.$numeric_org_id;
+                    $author = $profile;
+                }
+                // Se não tem ID numérico e o ID atual não é numérico, tenta usar mesmo assim
+                // mas registra o warning
+                elseif (!is_numeric($org_id)) {
+                    // MUDANÇA: Em vez de pular, tenta usar o ID alfanumérico mesmo assim
+                    // A API pode ter sido atualizada desde a última vez
+                    $logging_information['organization_id_format'] = 'alphanumeric';
+                    $logging_information['attempting_new_api_format'] = true;
+                    error_log('LinkedIn: Attempting to use alphanumeric organization ID: '.$org_id);
+                    $author = $profile;
+                } else {
+                    $author = $profile;
+                }
+
                 $shareName = $companyNames[$profile];
-                $author = $profile;
                 $json['author'] = $author;
 
                 $logging_information['sharing_to'] = 'COMPANY';
+                $logging_information['organization_id'] = $org_id;
             }
 
             //do we need to upload an image?
@@ -964,14 +1046,13 @@ function wp_linkedin_autopublish_post_to_linkedin_common ($postId){
 
                         $logging_information['upload_status'] = $status;
 
-                        //if link and image
+                        // Usa 'media' para imagem em tamanho grande (full width)
                         $json['content'] = array(
-                            'article' => array(
-                                'source' => $post_link,
+                            'media' => array(
                                 'title' => $post_title,
-                                'thumbnail' => $asset,
+                                'id' => $asset,
                             ),
-                        );   
+                        );
                     }
                 }
             } else {
@@ -999,33 +1080,35 @@ function wp_linkedin_autopublish_post_to_linkedin_common ($postId){
 
             if( $status == 201 ||  $status == 200){
 
+                $at_least_one_success = true;
+
                 $headers = wp_remote_retrieve_headers( $response );
 
                 $activity = $headers['x-linkedin-id'];
 
                 $sharedUrl = 'https://www.linkedin.com/feed/update/'.$activity;
 
-                //get current date and time in the wordpress format and to the wordpress timezone    
+                //get current date and time in the wordpress format and to the wordpress timezone
                 $dateTime = date(get_option('date_format').' '.get_option('time_format'),strtotime(get_option('gmt_offset').' hours'));
 
-                //get the current time and create a link that goes to the post    
-                $linkedinResponse = '<a target="_blank" href="'.$sharedUrl.'">'.$dateTime.' ('.$shareName.')</a>'; 
+                //get the current time and create a link that goes to the post
+                $linkedinResponse = '<a target="_blank" href="'.$sharedUrl.'">'.$dateTime.' ('.$shareName.')</a>';
 
-                //update the post meta with time and URL        
+                //update the post meta with time and URL
                 //if the post hasn't been shared before send an array with the data if it has been shared get the existing array and append the new item to the array
                 if(metadata_exists('post',$postId,'_sent_to_linkedin')){
 
                     $existingShares = array();
                     foreach(get_post_meta($postId, '_sent_to_linkedin', true ) as $share){
-                        array_push($existingShares,$share); 
+                        array_push($existingShares,$share);
                     }
                     array_push($existingShares,$linkedinResponse);
                     update_post_meta($postId, '_sent_to_linkedin',$existingShares);
 
                 } else {
-                    update_post_meta($postId, '_sent_to_linkedin',array($linkedinResponse));   
-                } 
-                
+                    update_post_meta($postId, '_sent_to_linkedin',array($linkedinResponse));
+                }
+
                 update_post_meta($postId, '_dont_share_post_linkedin','yes');
 
             } else { //end 200/201 status check
@@ -1033,8 +1116,19 @@ function wp_linkedin_autopublish_post_to_linkedin_common ($postId){
                 //store the data and response in a variable
                 $response_data = json_decode( wp_remote_retrieve_body( $response ), true);
 
-                $logging_information['error_code'] = $response_data['code'];
-                $logging_information['error_message'] = $response_data['message'];
+                $logging_information['error_code'] = isset($response_data['code']) ? $response_data['code'] : 'UNKNOWN';
+                $logging_information['error_message'] = isset($response_data['message']) ? $response_data['message'] : 'Unknown error';
+
+                // Mensagens específicas para cada status HTTP
+                if($status == 403){
+                    $last_error_message = 'PERMISSION_ERROR: Your LinkedIn access token does not have permission to create posts. Please re-authenticate the plugin with correct permissions (w_member_social scope required).';
+                } elseif($status == 401){
+                    $last_error_message = 'AUTH_ERROR: LinkedIn access token expired or invalid. Please re-authenticate.';
+                } elseif($status == 422){
+                    $last_error_message = 'API Error: Status ' . $status . ' - ' . $logging_information['error_message'];
+                } else {
+                    $last_error_message = 'API Error: Status ' . $status . ' - ' . $logging_information['error_message'];
+                }
             }
 
             //now that we have the logging information, lets create and add to the log
@@ -1063,7 +1157,13 @@ function wp_linkedin_autopublish_post_to_linkedin_common ($postId){
         } //end for each
     } //end check of if profile exists
 
-    return 'success';
+    // Retorna sucesso apenas se pelo menos um compartilhamento foi bem-sucedido
+    if($at_least_one_success){
+        return 'success';
+    } else {
+        // Se todas as tentativas falharam, retorna o último erro
+        return $last_error_message ? $last_error_message : 'unknown_error';
+    }
 
 } //end function
 
@@ -1074,23 +1174,51 @@ function wp_linkedin_autopublish_post_to_linkedin_common ($postId){
 * This function shares a post to LinkedIn by pressing the share to linkedin button
 */
 function wp_linkedin_autopublish_post_to_linkedin_instantly (){
-    
+
     //set php variables from ajax variables
     $postID = intval($_POST['postID']);
 
     if ( ! current_user_can( 'edit_post', $postID ) ){
 		wp_die();
 	}
-  
-    
-    //call share method
-    echo wp_linkedin_autopublish_post_to_linkedin_common ($postID);
 
+    // Debug: mostra quais perfis estão selecionados
+    $options = get_option( 'wp_linkedin_autopublish_settings' );
+    if(metadata_exists('post', $postID, '_profile_selection_linkedin')){
+        $profilesToShareTo = get_post_meta($postID, '_profile_selection_linkedin', true );
+    } else {
+        $profilesToShareTo = isset($options['wp_linkedin_autopublish_default_share_profile']) ? $options['wp_linkedin_autopublish_default_share_profile'] : '';
+    }
+
+    // Log para debug
+    error_log('LinkedIn Share Debug - Post ID: ' . $postID . ' | Profiles to share: ' . $profilesToShareTo);
+
+    //call share method
+    $result = wp_linkedin_autopublish_post_to_linkedin_common ($postID);
+
+    // Debug: adiciona o último log ao resultado se houver erro
+    if($result !== 'success'){
+        $logs = get_option('wp_linkedin_autopublish_logging', array());
+        if(!empty($logs)){
+            $last_log = json_decode(end($logs), true);
+            if(isset($last_log['status'])){
+                $result .= ' (Status: ' . $last_log['status'] . ')';
+            }
+            if(isset($last_log['error_code'])){
+                $result .= ' Code: ' . $last_log['error_code'];
+            }
+        }
+
+        // Adiciona informação sobre perfis selecionados
+        $result .= ' | Selected: ' . $profilesToShareTo;
+    }
+
+    echo $result;
 
     //return success
     //echo "success";
     wp_die(); // this is required to terminate immediately and return a proper response
-    
+
 }
 add_action( 'wp_ajax_post_to_linkedin', 'wp_linkedin_autopublish_post_to_linkedin_instantly' );
 
@@ -1349,10 +1477,10 @@ function wp_linkedin_autopublish_get_companies() {
 
                     array_push($company_ids,$organisation_exploded[3]);
 
-                }  
+                }
 
                 $nice_data = array();
-                
+
                 if(!empty($company_ids)){
 
                     $companies_as_comma_list = implode(',',$company_ids);
@@ -1372,13 +1500,31 @@ function wp_linkedin_autopublish_get_companies() {
                     if($status == 200){
                         $decodedBody = json_decode(preg_replace('/("\w+"):(\d+(\.\d+)?)/', '\\1:"\\2"', $response['body']), true);
 
+                        // DEBUG: Log da resposta completa para investigar IDs numéricos
+                        error_log('LinkedIn Organizations API Response: ' . print_r($decodedBody, true));
+
                         foreach($decodedBody['results'] as $company_id => $company_info){
 
                             // var_dump($company_info['localizedName']);
-                            
+
+                            // Tenta extrair ID numérico se existir nos dados
+                            $numeric_id = null;
+
+                            // Verifica se há um campo 'id' numérico
+                            if(isset($company_info['id']) && is_numeric($company_info['id'])){
+                                $numeric_id = $company_info['id'];
+                            }
+                            // Verifica se o company_id da chave do array é numérico
+                            elseif(is_numeric($company_id)){
+                                $numeric_id = $company_id;
+                            }
+
                             $pushArray = array(
                                 'organization' => 'urn:li:organization:'.$company_id,
-                                'organization~' => array('localizedName'=>$company_info['localizedName']),
+                                'organization~' => array(
+                                    'localizedName' => $company_info['localizedName'],
+                                    'numericId' => $numeric_id  // Armazena ID numérico se encontrado
+                                ),
                             );
 
                             array_push($nice_data, $pushArray);
@@ -1437,14 +1583,17 @@ function wp_linkedin_autopublish_get_profile() {
 
                 $decodedBody = json_decode(preg_replace('/("\w+"):(\d+(\.\d+)?)/', '\\1:"\\2"', $json_feed['body']), true);
                 set_transient( 'wp_linkedin_autopublish_get_profile',$decodedBody,MINUTE_IN_SECONDS*5);
-                return $decodedBody;    
+                return $decodedBody;
             } else {
                 return 'ERROR';
             }
         }
 
+        // Retorna ERROR se as configurações de autenticação não existem
+        return 'ERROR';
+
     }
-    
+
 }
 /**
 * 
@@ -1555,15 +1704,32 @@ function wp_linkedin_autopublish_get_companies_render_profile_list_items($select
 
             $html .= '<li class="profile-selection-list-item-small '.$listClass.'" data="'.$getProfile['id'].'">';
 
-                //image 
-                $html .= '<img src="'.$getProfile['profilePicture']['displayImage~']['elements'][0]['identifiers'][0]['identifier'].'" class="location-image" height="42" width="42">';
+                //image
+                // Verifica se a foto de perfil existe antes de acessar
+                if(isset($getProfile['profilePicture']['displayImage~']['elements'][0]['identifiers'][0]['identifier'])) {
+                    $html .= '<img src="'.$getProfile['profilePicture']['displayImage~']['elements'][0]['identifiers'][0]['identifier'].'" class="location-image" height="42" width="42">';
+                } else {
+                    // Placeholder quando não há foto de perfil
+                    $html .= '<div class="location-image" style="width:42px;height:42px;background:#e1e8ed;border-radius:50%;display:inline-block;"></div>';
+                }
 
                 //location information
                 $html .= '<div class="profile-information">';
-                    
+
                     //address
-                    $html .= '<span class="profile-name">'.$getProfile['firstName']['localized']['en_US'].' '.$getProfile['lastName']['localized']['en_US'].'</span>';
-            
+                    // Obtém o nome localizado de forma segura (suporta qualquer idioma)
+                    $firstName = '';
+                    $lastName = '';
+                    if(isset($getProfile['firstName']['localized'])) {
+                        $firstNameLocalized = $getProfile['firstName']['localized'];
+                        $firstName = isset($firstNameLocalized['en_US']) ? $firstNameLocalized['en_US'] : reset($firstNameLocalized);
+                    }
+                    if(isset($getProfile['lastName']['localized'])) {
+                        $lastNameLocalized = $getProfile['lastName']['localized'];
+                        $lastName = isset($lastNameLocalized['en_US']) ? $lastNameLocalized['en_US'] : reset($lastNameLocalized);
+                    }
+                    $html .= '<span class="profile-name">'.$firstName.' '.$lastName.'</span>';
+
                     //name
                     $html .= '<span class="profile-description">Profile</span>';
 
@@ -1769,6 +1935,31 @@ function wp_linkedin_autopublish_update_dont_share_option (){
     
 }
 add_action( 'wp_ajax_update_dont_share', 'wp_linkedin_autopublish_update_dont_share_option' );
+
+/**
+*
+*
+*
+* Function to clear LinkedIn cache and refresh organization data
+*/
+function wp_linkedin_autopublish_clear_cache() {
+
+    if (!current_user_can('manage_options')) {
+        wp_die();
+    }
+
+    // Limpa os transientes
+    delete_transient('wp_linkedin_autopublish_get_profile');
+    delete_transient('wp_linkedin_autopublish_get_companies');
+
+    // Re-obtem os dados
+    $profile = wp_linkedin_autopublish_get_profile();
+    $companies = wp_linkedin_autopublish_get_companies();
+
+    echo 'success';
+    wp_die();
+}
+add_action( 'wp_ajax_clear_linkedin_cache', 'wp_linkedin_autopublish_clear_cache' );
 
 
 ?>
