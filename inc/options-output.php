@@ -203,19 +203,35 @@ function wp_linkedin_autopublish_profile_selection_render() {
                 $listClass = ''; 
                 $iconClass = 'fa-times-circle-o';
             }
-        
 
             $html .= '<li class="profile-selection-list-item '.$listClass.'" data="'.$getProfile['id'].'">';
-            
-    //                //image 
-                   $html .= '<img src="'.$getProfile['profilePicture']['displayImage~']['elements'][0]['identifiers'][0]['identifier'].'" class="location-image" height="42" width="42">';
-                
+
+                //image
+                // Verifica se a foto de perfil existe antes de acessar
+                if(isset($getProfile['profilePicture']['displayImage~']['elements'][0]['identifiers'][0]['identifier'])) {
+                    $html .= '<img src="'.$getProfile['profilePicture']['displayImage~']['elements'][0]['identifiers'][0]['identifier'].'" class="location-image" height="42" width="42">';
+                } else {
+                    // Placeholder quando não há foto de perfil
+                    $html .= '<div class="location-image" style="width:42px;height:42px;background:#e1e8ed;border-radius:50%;display:inline-block;"></div>';
+                }
+
                 //location information
                 $html .= '<div class="profile-information">';
-                    
+
                     //address
-                    $html .= '<span class="profile-name">'.$getProfile['firstName']['localized']['en_US'].' '.$getProfile['lastName']['localized']['en_US'].'</span>';
-        
+                    // Obtém o nome localizado de forma segura (suporta qualquer idioma)
+                    $firstName = '';
+                    $lastName = '';
+                    if(isset($getProfile['firstName']['localized'])) {
+                        $firstNameLocalized = $getProfile['firstName']['localized'];
+                        $firstName = isset($firstNameLocalized['en_US']) ? $firstNameLocalized['en_US'] : reset($firstNameLocalized);
+                    }
+                    if(isset($getProfile['lastName']['localized'])) {
+                        $lastNameLocalized = $getProfile['lastName']['localized'];
+                        $lastName = isset($lastNameLocalized['en_US']) ? $lastNameLocalized['en_US'] : reset($lastNameLocalized);
+                    }
+                    $html .= '<span class="profile-name">'.$firstName.' '.$lastName.'</span>';
+
                     //name
                     $html .= '<span class="profile-description">Profile</span>';
 

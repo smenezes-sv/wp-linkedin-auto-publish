@@ -49,7 +49,7 @@ jQuery(document).ready(function ($) {
             'postID': postID,   
             };
 
-            jQuery.post(ajaxurl, data, function(response) { 
+            jQuery.post(ajaxurl, data, function(response) {
 
                 console.log(response);
 
@@ -57,9 +57,20 @@ jQuery(document).ready(function ($) {
 
                 if(response == "success"){
                     thisLink.after('<p style="color: green; font-weight: bold;" class="linkedin-share-success-message">Successfully Shared!</p>');
+                } else if(response.indexOf("PERMISSION_ERROR") !== -1){
+                    thisLink.after('<p style="color: red; font-weight: bold;" class="linkedin-share-success-message">Error: LinkedIn token lacks permission. Go to plugin settings and re-authenticate with "w_member_social" scope.</p>');
+                } else if(response.indexOf("AUTH_ERROR") !== -1 || response == "authentication_error"){
+                    thisLink.after('<p style="color: red; font-weight: bold;" class="linkedin-share-success-message">Error: LinkedIn authentication failed. Please re-authenticate in the plugin settings.</p>');
+                } else if(response == "no profile"){
+                    thisLink.after('<p style="color: red; font-weight: bold;" class="linkedin-share-success-message">Error: No profile is selected for this post.</p>');
+                } else if(response.indexOf("no_valid_profile: Only invalid companies") !== -1){
+                    thisLink.after('<p style="color: red; font-weight: bold;" class="linkedin-share-success-message">Error: Company pages are not supported by LinkedIn API. Please select your personal profile instead.</p>');
+                } else if(response.indexOf("no_valid_profile") !== -1){
+                    thisLink.after('<p style="color: red; font-weight: bold;" class="linkedin-share-success-message">Error: No valid profile selected. Please select your personal profile.</p>');
+                } else if(response.indexOf("Company page sharing not supported") !== -1){
+                    thisLink.after('<p style="color: orange; font-weight: bold;" class="linkedin-share-success-message">Warning: Company page sharing skipped (API limitation). Only personal profile was used.</p>');
                 } else {
-                    //post already shared
-                    thisLink.after('<p style="color: red; font-weight: bold;" class="linkedin-share-success-message">We tried to send the post but no profile is selected for this post.</p>');
+                    thisLink.after('<p style="color: red; font-weight: bold;" class="linkedin-share-success-message">Error: Failed to share. Response: ' + response + '</p>');
                 }
 
                 setTimeout(function() {
